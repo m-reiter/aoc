@@ -23,7 +23,7 @@ def get_products(molecule, replacements):
 
   for source, subs in replacements.items():
     for m in re.finditer(source, molecule):
-      products.update(molecule[:m.start()] + sub + molecule[m.end():] for sub in subs if len(sub) < m.end() - m.start() )
+      products.update(molecule[:m.start()] + sub + molecule[m.end():] for sub in subs  )
 
   return products
 

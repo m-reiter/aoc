@@ -34,15 +34,45 @@ class Button:
   def effect(self, reference, presses = 1):
     return P(*(presses if joltage in self.wiring else 0 for joltage, _ in enumerate(reference)))
 
+def solve(n_presses, max_presses, buttons, target):
+  button = buttons[0]
+  if len(max_presses) == 6:
+    print(".")
+  if len(max_presses) == 1:
+    if n_presses <= max_presses[0]:
+      if target - button.effect(target, n_presses) == (0, ) * len(target):
+        return (n_presses, )
+  elif n_presses < max(target):
+    return None
+  else:
+    for presses in range(min(n_presses, max_presses[0]) + 1):
+      if len(max_presses) == 9:
+        print(max_presses)
+      new_target = target - button.effect(target, presses)
+      if min(new_target) < 0:
+        return None
+      #elif all(x == 0 for x in new_target):
+      elif sum(new_target) == 0:
+        return (presses, ) + (0, ) * (len(buttons) - 1)
+      #elif any(x < 0 for x in target):
+      #  return
+      else:
+        if (solution := solve(n_presses - presses, max_presses[1:], buttons[1:], new_target)) is not None:
+          return (presses, ) + solution
+
 def possible_presses(n_presses, max_presses, buttons, target):
   button = buttons[0]
   if len(max_presses) == 1:
+    print(".")
     if n_presses <= max_presses[0]:
       if target - button.effect(target, n_presses) == (0, ) * len(target):
         yield (n_presses, )
   elif n_presses < max(target):
     return
   else:
+    for index, t in enumerate(target):
+      if t and not any(index in button for button in buttons):
+        return
     for presses in range(min(n_presses, max_presses[0]) + 1):
       new_target = target - button.effect(target, presses)
       if min(new_target) < 0:
@@ -79,15 +109,21 @@ class Machine:
   def solve_part_2(self):
     max_presses = [ button.max_presses(self.joltages) for button in self.buttons ]
     n_presses = max(self.joltages)
+    upper_limit = sum(self.joltages) / min(len(button.wiring) for button in self.buttons)
+    print(self)
+    print(f"{upper_limit=}")
     while True:
-      print(self, n_presses)
-      for combination in possible_presses(n_presses, max_presses, self.buttons, self.joltages):
-        print(combination)
+      print(n_presses)
+      if (solution := solve(n_presses, max_presses, self.buttons, self.joltages)) is not None:
+        print(solution)
         return n_presses
-        outcome = tuple(sum(button.effect(self.indicators.target, presses) for button, presses in zip(self.buttons, combination)))
-        if outcome == self.joltages:
-          print("***", n_presses)
-          return n_presses
+      #for combination in possible_presses(n_presses, max_presses, self.buttons, self.joltages):
+      #  print(combination)
+      #  return n_presses
+      #  outcome = tuple(sum(button.effect(self.indicators.target, presses) for button, presses in zip(self.buttons, combination)))
+      #  if outcome == self.joltages:
+      #    print("***", n_presses)
+      #    return n_presses
       n_presses = n_presses + 1
 
 def main():
