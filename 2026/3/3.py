@@ -12,19 +12,21 @@ class Forest:
         if symbol == "#":
           self.trees.append((row, column))
 
-  def count_squares(self):
+    self.rows = row + 1
+    self.columns = column + 1
 
-    count = 0
+  def __repr__(self):
+    return f"<{self.columns}x{self.rows} forest with {len(self.trees)} trees>"
 
-    for n,(row,column1) in enumerate(self.trees[:-3]):
-      for _,column2 in [ t for t in self.trees[n+1:] if t[0] == row ]:
-        side = column2 - column1
-        if (row+side, column1) in self.trees and (row+side, column2) in self.trees:
-          count += 1
+  def __str__(self):
+    
+    return "\n".join(
+      "".join(
+        [ "#" if (row,column) in self.trees else "." for column in range(self.columns) ]
+      ) for row in range(self.rows)
+    )
 
-    return count
-
-  def count_angled_squares(self):
+  def count__squares(self, angled=False):
 
     count = 0
 
@@ -32,13 +34,8 @@ class Forest:
       for row2,column2 in [ t for t in self.trees[n+1:] ]:
         dr = row2 - row1
         dc = column2 -column1
-#        print((row1,column1),(row2,column2),(row1+dc,column1-dr),(row2+dc,column2-dr), end=" ")
-        if dr >= 0 and dc >0 and (row1+dc, column1-dr) in self.trees and (row2+dc, column2-dr) in self.trees:
-#          print("square")
+        if (dr == 0 or (angled and dr > 0)) and dc >0 and (row1+dc, column1-dr) in self.trees and (row2+dc, column2-dr) in self.trees:
           count += 1
-        else:
-          pass
-#          print("no")
 
     return count
 
@@ -50,7 +47,7 @@ def main():
   print(forest.count_squares())
 
   # part 2
-  print(forest.count_angled_squares())
+  print(forest.count__squares(angled = True))
 
 if __name__ == "__main__":
   main()
