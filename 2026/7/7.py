@@ -1,56 +1,120 @@
 #!/usr/bin/python3
 
 import fileinput
+import re
 
 from P import P
 
-def read_input():
+# regular expressions for instruction types
+AT = re.compile(r"([A-Z]+) is at (\d+),(\d+)")
+FROM = re.compile(r"([A-Z]+) is ([+-]?\d+),([+-]?\d+) from ([A-Z]+)")
+BETWEEN = re.compile(r"([A-Z]+) is between ([A-Z]+) and ([A-Z]+)")
 
-  instructions = dict()
-  coordinates = dict()
+class Instruction:
 
-  for line in fileinput.input():
-    location, description = line.strip().split(" is ")
-    instructions[location] = description
+  def __init__(self, line):
+    self.line = line
 
-  return instructions, coordinates
+    if match := AT.match(line):
 
-def resolve_location(location, instructions, coordinates):
-  
-  if (description := instructions[location]).startswith("at "):
+      self.location, x, y = match.groups()
+      self.position = P(int(x), int(y))
+      self.resolve = self.resolve_at
+    
+    elif match := FROM.match(line):
+    
+      self.location, x, y, self.reference = match.groups()
+      self.offset = P(int(x), int(y))
+      self.resolve = self.resolve_from
 
-    x,y = map(int, description.split(" ")[1].split(","))
-    coordinates[location] = P(x,y)
+    elif match := BETWEEN.match(line):
+    
+      self.location, *self.endpoints = match.groups()
+      self.resolve = self.resolve_between
 
-  elif " from " in description:
+    else:
 
-    offset, reference = description.split(" from ")
-    resolve_location(reference, instructions, coordinates)
+      raise ValueError
 
-    offset = P(*tuple(int(n) for n in offset.split(",")))
+  def resolve_at(self, coordinates):
 
-    coordinates[location] = coordinates[reference] + offset
+    coordinates[self.location] = self.position
 
-  elif description.startswith("between"):
+    return True
 
-    references = description.split("between ")[1].split(" and ")
+  def resolve_from(self, coordinates):
+    
+    if self.reference in coordinates:
+      
+      coordinates[self.location] = coordinates[self.reference] + self.offset
 
-    for r in references:
-      resolve_location(r, instructions, coordinates)
+      return True
 
-    middle = P(*map(int, .5 * sum(coordinates[r] for r in references)))
-    coordinates[location] = middle
+    elif self.location in coordinates:
 
-  return coordinates[location]
+      coordinates[self.reference] = coordinates[self.location] - self.offset
+
+      return True
+
+    else:
+
+      return False
+
+  def resolve_between(self, coordinates):
+
+    if all(l in coordinates for l in self.endpoints):
+
+      fro, to = (coordinates[e] for e in self.endpoints)
+
+      coordinates[self.location] = P(*map(int, 0.5 * (fro + to)))
+      
+      return True
+
+    elif self.location in coordinates and any(l in coordinates for l in self.endpoints):
+
+      unknown, anchor = sorted(self.endpoints, key = lambda x: x in coordinates)
+
+      coordinates[unknown] = (a := coordinates[anchor]) + 2 * (coordinates[self.location] - a)
+
+      return True
+
+    else:
+    
+      return False
+
+  def __repr__(self):
+    return f'Instruction("{self.line}")'
+
+
+def resolve_grid(instructions, coordinates):
+
+  while instructions:
+
+    remainder = []
+
+    for i in instructions:
+      if not i.resolve(coordinates):
+        remainder.append(i)
+
+    if instructions == remainder:
+      print("no change")
+      breakpoint()
+      break
+
+    instructions = remainder
 
 def main():
-  instructions, coordinates = read_input()
+
+  instructions = [ Instruction(line.strip()) for line in fileinput.input() ]
+
+  coordinates = dict()
+  resolve_grid(instructions, coordinates)
 
   # part 1
-  print(",".join(map(str, resolve_location("SHOVEL", instructions, coordinates))))
+  print(",".join(map(str, coordinates["SHOVEL"])))
 
   # part 2
-  print(",".join(map(str, resolve_location("RDJ", instructions, coordinates))))
+  print(",".join(map(str, coordinates["X"])))
 
 if __name__ == "__main__":
   main()
