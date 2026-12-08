@@ -20,17 +20,26 @@ def expand(seed, pw_start, pw_length):
   
   n = 1
 
-  while len(seed) < pw_start + pw_length:
-    seed += seed[n-1:2*n-1][::-1]
+  while len(seed) < pw_start + pw_length - n:
+    print("100000000000000")
+    print(n + len(seed))
+    seed += seed[:n][::-1]
+    seed = seed[1:]
     n += 1
 
-  return seed
+  return n, seed
 
 def main():
   seed, pw_start, pw_length = read_input()
 
   # part 1
-  print(expand(seed, pw_start, pw_length)[pw_start-1:pw_start+pw_length-1])
+  offset, code = expand(seed, pw_start, pw_length)
+  print(code[pw_start-offset:pw_start-offset+pw_length])
+
+  # part 2
+  pw_start += 100000000000000
+  offset, code = expand(seed, pw_start, pw_length)
+  print(code[pw_start-offset:pw_start-offset+pw_length])
 
 if __name__ == "__main__":
   main()
